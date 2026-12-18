@@ -9,23 +9,165 @@ html[data-player-only="true"] #hostCard,html[data-player-only="true"] #editor,ht
 #videoBox a{color:#a6f1db}
 .videoHint{font-size:.85rem;color:#a6f1db;margin-top:6px}
 .videoHint.invalid{color:#ffadae}
+.image-editor{margin-top:14px;border-top:1px solid var(--line);padding-top:8px}
+.image-editor .image-preview{display:block;max-width:100%;max-height:160px;object-fit:contain;margin:8px auto;border-radius:8px}
+.image-editor .image-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.image-editor .image-actions button{padding:7px 10px;font-size:.82rem}
+.image-editor input[type=file]{font-size:.82rem;padding:8px}
+.image-editor .image-status{font-size:.8rem;margin:5px 0;overflow-wrap:anywhere;min-height:1.2em;color:var(--muted)}
+.image-editor .image-status.error{color:var(--red)}
+#saveStatus{min-height:1.2em;margin:8px 0;color:var(--cyan);font-size:.85rem}
+#saveStatus.error{color:var(--red)}
+#answerImage{display:block;margin:12px auto}
+#peekImage{display:block;margin:8px auto}
+
 </style></head><body><main class="shell"><header class="top"><div class="brand">✦ RIFT JEOPARDY</div><div class="row"><span id="net" class="badge">Local template</span><button id="homeBtn" class="ghost hidden" onclick="goHome()">Leave / Home</button></div></header>
 <section id="landing" class="landing"><div class="hero"><h1>JEOPARDY<br>GAME NIGHT</h1><p id="landingIntro">Build your own board. Invite your friends. Buzz in to win.</p></div><div class="twocol"><div id="hostCard" class="card stack"><div><h2>Host a game</h2><p class="muted">Edit your questions or launch a room with your own rules.</p></div><button class="primary" onclick="openEditor()">Edit game template</button><button onclick="startHost(true)">Create online room</button><button class="ghost" onclick="startHost(false)">Play offline / screen share</button></div><div class="card stack"><div><h2>Join a game</h2><p class="muted">Enter the room code from your host.</p></div><div><label for="joinName">Player or team name</label><input id="joinName" maxlength="32" placeholder="Your summoner name" autocomplete="nickname"><label for="joinCode">Room code</label><input id="joinCode" maxlength="8" placeholder="AB12CD" style="text-transform:uppercase" autocomplete="off"></div><button class="primary" id="joinBtn" onclick="joinRoom()">Join room</button><div id="joinStatus" class="status" role="status"></div></div></div><p class="rules">Free template • No player accounts • Questions stay on the host's device until opened. Online mode uses PeerJS and requires an internet connection.</p></section>
-<section id="editor" class="editor hidden"><div class="card"><div class="row space"><h2>Edit your board</h2><button class="ghost" onclick="saveAndHome()">Save & exit</button></div><label>Game title</label><input id="editTitle" maxlength="100" oninput="draft.title=this.value;persist()"><div class="row" style="margin-top:15px"><button onclick="addRow()">+ Point row</button><button onclick="removeRow()">− Point row</button><button onclick="exportBoard()">Export JSON</button><button onclick="document.getElementById('importFile').click()">Import JSON</button><input id="importFile" type="file" accept=".json,application/json" class="hidden" onchange="importBoard(this)"><button class="bad" onclick="resetTemplate()">Reset template</button></div><div class="subtle">Edits are saved in this browser automatically. Export a JSON backup to move your board to another browser or website. Images are optional public HTTPS URLs. Point values are shared by all categories.</div><div class="row space" style="margin-top:16px"><h3>Categories</h3><button onclick="addCategory();$('categoryName').select()">+ Add category</button></div><div id="editTabs" class="tabs"></div><div id="editContents"></div><div class="row" style="margin-top:16px"><button class="primary" onclick="saveAndHome()">Save template</button></div></div></section>
+<section id="editor" class="editor hidden"><div class="card"><div class="row space"><h2>Edit your board</h2><button class="ghost" onclick="saveAndHome()">Save & exit</button></div><label>Game title</label><input id="editTitle" maxlength="100" oninput="draft.title=this.value;persist()"><div class="row" style="margin-top:15px"><button onclick="addRow()">+ Point row</button><button onclick="removeRow()">− Point row</button><button onclick="exportBoard()">Export JSON</button><button onclick="document.getElementById('importFile').click()">Import JSON</button><input id="importFile" type="file" accept=".json,application/json" class="hidden" onchange="importBoard(this)"><button class="bad" onclick="resetTemplate()">Reset template</button></div><div class="subtle">Edits are saved in this browser automatically. Export a JSON backup to move your board to another browser or website. Upload question and answer pictures from your device, or use a public HTTPS image URL. Images are included in JSON backups. Point values are shared by all categories.</div><div id="saveStatus" role="status"></div><div class="row space" style="margin-top:16px"><h3>Categories</h3><button onclick="addCategory();$('categoryName').select()">+ Add category</button></div><div id="editTabs" class="tabs"></div><div id="editContents"></div><div class="row" style="margin-top:16px"><button class="primary" onclick="saveAndHome()">Save template</button></div></div></section>
 <section id="game" class="hidden"><div id="hostBar" class="card room hidden"><div class="row space"><div><span class="muted" id="roomLabel">Room code</span><div class="roomcode" id="roomCode">—</div><div id="roomStatus" class="status" role="status"></div></div><div class="row"><button id="copyBtn" onclick="copyInvite()">Copy invite link</button><button onclick="addLocal()">+ Local team</button><button onclick="resetGame()">Reset game</button></div></div><p class="subtle" id="roomHelp">Keep this tab open. Invite your friends to join before selecting a clue.</p></div><div id="playerBar" class="card playerbar hidden"><div id="playerStatus" class="status" role="status">Connected</div><div class="muted">Your host selects the questions. Buzz when the button opens.</div></div><div class="row space"><h2 id="gameTitle"></h2><span id="progress" class="badge"></span></div><div class="boardscroll"><div id="board" class="board"></div></div><div id="scores" class="scoregrid"></div><div id="winner" class="card center hidden"></div></section>
-</main><div id="overlay" class="overlay hidden"><div class="card"><div class="row space"><span id="clueMeta" class="badge"></span><button id="closeClue" onclick="finishClue()" class="ghost">Finish clue ×</button></div><div id="question" class="clue"></div><img id="clueImage" class="clueimg hidden" alt="Clue image" referrerpolicy="no-referrer"><div id="answerBox" class="answer hidden"></div><div id="videoBox"></div><div id="buzzStatus" class="status" role="status"></div><div id="playerControls" class="hidden"><button id="buzzBtn" class="buzz" onclick="sendBuzz()">BUZZ IN!</button></div><div id="hostControls" class="hidden"><div class="row control"><button id="openBuzzBtn" onclick="openBuzz()">Open buzzers</button><button id="peekBtn" onclick="peekAnswer()">Peek (host only)</button><button id="revealBtn" onclick="revealAnswer()">Reveal answer</button><button class="good" id="correctBtn" onclick="judge(true)">Correct + points</button><button class="bad" id="wrongBtn" onclick="judge(false)">Wrong − points</button><button onclick="finishClue()">Skip / finish</button></div><div id="manualBuzz" class="row control"></div><p class="subtle">Wrong answers deduct points and reopen buzzers for players who have not tried. Use team buttons for local play or manual selection.</p></div></div></div>
+</main><div id="overlay" class="overlay hidden"><div class="card"><div class="row space"><span id="clueMeta" class="badge"></span><button id="closeClue" onclick="finishClue()" class="ghost">Finish clue ×</button></div><div id="question" class="clue"></div><img id="clueImage" class="clueimg hidden" alt="Clue image" referrerpolicy="no-referrer"><div id="answerBox" class="answer hidden"></div><img id="answerImage" class="clueimg hidden" alt="Answer image" referrerpolicy="no-referrer"><img id="peekImage" class="clueimg hidden" alt="Private host answer image" referrerpolicy="no-referrer"><div id="videoBox"></div><div id="buzzStatus" class="status" role="status"></div><div id="playerControls" class="hidden"><button id="buzzBtn" class="buzz" onclick="sendBuzz()">BUZZ IN!</button></div><div id="hostControls" class="hidden"><div class="row control"><button id="openBuzzBtn" onclick="openBuzz()">Open buzzers</button><button id="peekBtn" onclick="peekAnswer()">Peek (host only)</button><button id="revealBtn" onclick="revealAnswer()">Reveal answer</button><button class="good" id="correctBtn" onclick="judge(true)">Correct + points</button><button class="bad" id="wrongBtn" onclick="judge(false)">Wrong − points</button><button onclick="finishClue()">Skip / finish</button></div><div id="manualBuzz" class="row control"></div><p class="subtle">Wrong answers deduct points and reopen buzzers for players who have not tried. Use team buttons for local play or manual selection.</p></div></div></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), show=(id,on=true)=>$(id).classList.toggle('hidden',!on), STORE='rift-jeopardy-template-v1';
 const inviteOnly=document.documentElement.dataset.playerOnly==='true';
+const MAX_IMAGE_DATA=280000, MAX_FILE_SIZE=20*1024*1024;
+const imageDataPattern=/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/i;
+function normalizeImage(value){
+  const v=String(value||'').trim();
+  if(v.startsWith('data:')){
+    if(v.length>MAX_IMAGE_DATA||!imageDataPattern.test(v))throw Error('Unsupported or oversized embedded image. Upload a JPEG, PNG or WebP picture.');
+    return v;
+  }
+  return v.slice(0,2000);
+}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fresh=()=>({title:'League of Legends Jeopardy',points:[100,200,300,400,500],categories:['Champions','Math','Somewhere Seen','Content Creators','Lore'].map((name,i)=>({name,clues:Array.from({length:5},(_,r)=>({q:i===1?['If you have 100 gold and earn 50, how much do you have?','You win 6 of 10 games. What is your win rate?','A 2000 gold item is discounted by 25%. What is its new price?','You deal 250 damage per hit. How many hits to deal at least 1600 damage?','You have a 60% chance of winning each independent game. What is the chance of winning three in a row?'][r]:`[Add your ${name} clue for ${(r+1)*100} points]`,a:i===1?['150 gold','60%','1500 gold','7 hits','21.6%'][r]:'[Add the answer]',image:''}))}))});
-function normalize(v){if(!v||!Array.isArray(v.categories)||!Array.isArray(v.points)||!v.categories.length||!v.points.length||v.categories.length>8||v.points.length>8)throw Error('Use 1–8 categories and 1–8 point rows.');return {title:String(v.title||'Jeopardy').slice(0,100),points:v.points.map(p=>{p=Number(p);if(!Number.isSafeInteger(p)||p<1||p>1000000)throw Error('Point values must be positive whole numbers, up to 1,000,000.');return p}),categories:v.categories.map(c=>({name:String(c.name||'Category').slice(0,100),clues:v.points.map((_,r)=>{let x=c.clues?.[r]||{};return {q:String(x.q||'').slice(0,5000),a:String(x.a||'').slice(0,5000),video:String(x.video||'').slice(0,2000),image:String(x.image||'').slice(0,2000)}})}))}}
+function normalize(v){if(!v||!Array.isArray(v.categories)||!Array.isArray(v.points)||!v.categories.length||!v.points.length||v.categories.length>8||v.points.length>8)throw Error('Use 1–8 categories and 1–8 point rows.');return {title:String(v.title||'Jeopardy').slice(0,100),points:v.points.map(p=>{p=Number(p);if(!Number.isSafeInteger(p)||p<1||p>1000000)throw Error('Point values must be positive whole numbers, up to 1,000,000.');return p}),categories:v.categories.map(c=>({name:String(c.name||'Category').slice(0,100),clues:v.points.map((_,r)=>{let x=c.clues?.[r]||{};return {q:String(x.q||'').slice(0,5000),a:String(x.a||'').slice(0,5000),video:String(x.video||'').slice(0,2000),image:normalizeImage(x.image),answerImage:normalizeImage(x.answerImage)}})}))}}
 let draft;try{draft=normalize(JSON.parse(localStorage.getItem(STORE)))}catch{draft=fresh()};let editIndex=0,mode='home',peer=null,hostConn=null,conns=new Map(),room='',myId='',state=null,gameBoard=null,serial=0,online=false,joinAttempt=0;
-function persist(){try{localStorage.setItem(STORE,JSON.stringify(draft))}catch{}}
+let boardDB=null,pendingWrites=0,pendingUploads=0,saveVersion=0,peekedClue=null;
+function saveStatus(message,error=false){
+  $('saveStatus').textContent=message;
+  $('saveStatus').classList.toggle('error',error);
+}
+async function loadBoard(){
+  if(inviteOnly)return;
+  try{
+    boardDB=await new Promise((resolve,reject)=>{
+      const req=indexedDB.open('rift-jeopardy-board',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('boards');
+      req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Storage blocked'));
+      req.onsuccess=()=>resolve(req.result);
+    });
+    const saved=await new Promise((resolve,reject)=>{
+      const req=boardDB.transaction('boards','readonly').objectStore('boards').get(STORE);
+      req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+    });
+    if(saved)draft=normalize(saved);
+  }catch{
+    boardDB?.close();boardDB=null;
+    saveStatus('Browser database unavailable. Using limited browser storage; export regular backups.',true);
+  }
+}
+const boardReady=loadBoard();
+async function persist(){
+  const version=++saveVersion;
+  pendingWrites++;saveStatus('Saving…');
+  try{
+    if(boardDB){
+      await new Promise((resolve,reject)=>{
+        const tx=boardDB.transaction('boards','readwrite');
+        tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+        tx.objectStore('boards').put(draft,STORE);
+      });
+    }else localStorage.setItem(STORE,JSON.stringify(draft));
+    if(version===saveVersion)saveStatus('Saved on this device.');
+    return true;
+  }catch{
+    if(version===saveVersion)saveStatus('Could not save your board. Export a JSON backup before leaving.',true);
+    return false;
+  }finally{pendingWrites--}
+}
+window.addEventListener('beforeunload',event=>{
+  if(pendingWrites||pendingUploads){event.preventDefault();event.returnValue=''}
+});
 function setView(v){if(inviteOnly&&(v==='edit'||v==='host'))return;mode=v;show('landing',v==='home');show('editor',v==='edit');show('game',v==='host'||v==='player');show('homeBtn',v!=='home');if(v!=='host'&&v!=='player')show('overlay',false);$('net').textContent=v==='host'?(online?'Online host':'Offline host'):v==='player'?'Online player':inviteOnly?'Player invite':'Local template'}
-function openEditor(){if(inviteOnly)return;setView('edit');renderEditor()}
-function renderEditor(){editIndex=Math.max(0,Math.min(editIndex,draft.categories.length-1));$('editTitle').value=draft.title;$('editTabs').innerHTML=draft.categories.map((c,i)=>`<button class="${i===editIndex?'selected':''}" onclick="editIndex=${i};renderEditor()">${esc(c.name||'Untitled')}</button>`).join('');let c=draft.categories[editIndex];$('editContents').innerHTML=`<label for="categoryName">Rename selected category</label><input id="categoryName" maxlength="100" value="${esc(c.name)}" oninput="draft.categories[editIndex].name=this.value;persist();document.querySelector('#editTabs .selected').textContent=this.value||'Untitled'"><div class="row" style="margin-top:10px"><button onclick="moveCategory(-1)" ${editIndex===0?'disabled':''}>← Move left</button><button onclick="moveCategory(1)" ${editIndex===draft.categories.length-1?'disabled':''}>Move right →</button><button class="bad" onclick="removeCategory()" ${draft.categories.length===1?'disabled':''}>Delete category</button></div><div class="editgrid" style="margin-top:14px">${c.clues.map((x,r)=>`<div class="edititem"><h3>Clue ${r+1}</h3><label>Points (all categories)</label><input type="number" min="1" max="1000000" value="${draft.points[r]}" onchange="changePoints(${r},this)"><label>Question / clue</label><textarea maxlength="5000" oninput="updateClue(${r},'q',this.value)">${esc(x.q)}</textarea><label>Correct answer</label><textarea maxlength="5000" oninput="updateClue(${r},'a',this.value)">${esc(x.a)}</textarea><label for="video-${r}">YouTube answer video (optional)</label><input id="video-${r}" type="url" maxlength="2000" placeholder="Paste a YouTube link" value="${esc(x.video)}" oninput="updateClue(${r},'video',this.value);videoHint(this)"><div role="status" class="videoHint"></div><label>Image URL (optional)</label><input type="url" maxlength="2000" placeholder="https://..." value="${esc(x.image)}" oninput="updateClue(${r},'image',this.value)"></div>`).join('')}</div>`;document.querySelectorAll('#editContents input[id^="video-"]').forEach(videoHint)}
+async function openEditor(){if(inviteOnly)return;await boardReady;setView('edit');renderEditor()}
+function renderEditor(){editIndex=Math.max(0,Math.min(editIndex,draft.categories.length-1));$('editTitle').value=draft.title;$('editTabs').innerHTML=draft.categories.map((c,i)=>`<button class="${i===editIndex?'selected':''}" onclick="editIndex=${i};renderEditor()">${esc(c.name||'Untitled')}</button>`).join('');let c=draft.categories[editIndex];$('editContents').innerHTML=`<label for="categoryName">Rename selected category</label><input id="categoryName" maxlength="100" value="${esc(c.name)}" oninput="draft.categories[editIndex].name=this.value;persist();document.querySelector('#editTabs .selected').textContent=this.value||'Untitled'"><div class="row" style="margin-top:10px"><button onclick="moveCategory(-1)" ${editIndex===0?'disabled':''}>← Move left</button><button onclick="moveCategory(1)" ${editIndex===draft.categories.length-1?'disabled':''}>Move right →</button><button class="bad" onclick="removeCategory()" ${draft.categories.length===1?'disabled':''}>Delete category</button></div><div class="editgrid" style="margin-top:14px">${c.clues.map((x,r)=>`<div class="edititem"><h3>Clue ${r+1}</h3><label>Points (all categories)</label><input type="number" min="1" max="1000000" value="${draft.points[r]}" onchange="changePoints(${r},this)"><label>Question / clue</label><textarea maxlength="5000" oninput="updateClue(${r},'q',this.value)">${esc(x.q)}</textarea><label>Correct answer</label><textarea maxlength="5000" oninput="updateClue(${r},'a',this.value)">${esc(x.a)}</textarea><label for="video-${r}">YouTube answer video (optional)</label><input id="video-${r}" type="url" maxlength="2000" placeholder="Paste a YouTube link" value="${esc(x.video)}" oninput="updateClue(${r},'video',this.value);videoHint(this)"><div role="status" class="videoHint"></div>${imageEditor(x,r,'image','Question image')}${imageEditor(x,r,'answerImage','Answer image')}</div>`).join('')}</div>`;document.querySelectorAll('#editContents input[id^="video-"]').forEach(videoHint);c.clues.forEach((_,r)=>{refreshImageEditor(r,'image');refreshImageEditor(r,'answerImage')})}
+function imageEditor(clue,r,key,title){
+  const id=key+'-'+r;
+  return `<div class="image-editor" id="editor-${id}"><label for="file-${id}">${title} (optional)</label><input id="file-${id}" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" onchange="uploadImage(${r},'${key}',this)"><div class="subtle">PNG, JPG, WebP, GIF or AVIF · up to 20 MB · still image</div><img id="preview-${id}" class="image-preview hidden" alt="${title} preview" referrerpolicy="no-referrer"><label for="url-${id}">Or paste an image URL</label><input id="url-${id}" type="url" maxlength="2000" placeholder="https://..." value="${esc(clue[key]?.startsWith('data:')?'':clue[key])}" oninput="changeImageURL(${r},'${key}',this.value)"><div class="image-actions"><button id="remove-${id}" class="ghost" onclick="removeImage(${r},'${key}')">Remove image</button><span id="status-${id}" class="image-status" role="status"></span></div></div>`;
+}
+const uploadTokens=new WeakMap();
+function invalidateUpload(clue,key){
+  const tokens=uploadTokens.get(clue)||{};
+  tokens[key]=Symbol();uploadTokens.set(clue,tokens);
+  return tokens[key];
+}
+function imageStatus(r,key,message,error=false){
+  const el=$('status-'+key+'-'+r);
+  if(el){el.textContent=message;el.classList.toggle('error',error)}
+}
+function refreshImageEditor(r,key){
+  const clue=draft.categories[editIndex]?.clues[r],id=key+'-'+r;
+  if(!clue||!$('preview-'+id))return;
+  const raw=clue[key]||'',src=safeImage(raw),img=$('preview-'+id);
+  show('preview-'+id,!!src);
+  img.onerror=()=>imageStatus(r,key,'Image could not load. Check the URL or choose a new file.',true);
+  if(src&&img.getAttribute('src')!==src)img.src=src;else if(!src)img.removeAttribute('src');
+  $('remove-'+id).disabled=!raw;
+  $('url-'+id).value=raw.startsWith('data:')?'':raw;
+  imageStatus(r,key,raw.startsWith('data:')?'Uploaded picture':src?'Linked picture':raw?'Use a public HTTPS image URL.':'',!!raw&&!src);
+}
+function changeImageURL(r,key,value){
+  const clue=draft.categories[editIndex].clues[r];
+  if(value.trim().startsWith('data:')){imageStatus(r,key,'Use the file picker for embedded images.',true);return}
+  invalidateUpload(clue,key);clue[key]=value.trim().slice(0,2000);
+  refreshImageEditor(r,key);persist();
+}
+function removeImage(r,key){
+  const clue=draft.categories[editIndex].clues[r];
+  invalidateUpload(clue,key);clue[key]='';
+  $('file-'+key+'-'+r).value='';
+  refreshImageEditor(r,key);persist();
+}
+async function compressImage(file){
+  if(!['image/png','image/jpeg','image/webp','image/gif','image/avif'].includes(file.type))throw Error('Choose a PNG, JPG, WebP, GIF or AVIF image.');
+  if(file.size>MAX_FILE_SIZE)throw Error('The image exceeds 20 MB.');
+  const url=URL.createObjectURL(file),img=new Image();
+  try{
+    img.src=url;await img.decode();
+    if(!img.naturalWidth||!img.naturalHeight)throw Error('Invalid image.');
+    let scale=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight));
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+    for(let i=0;i<12;i++){
+      canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+      canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+      ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      for(const q of [.9,.78,.62]){
+        const data=canvas.toDataURL('image/webp',q);
+        if(data.length<=MAX_IMAGE_DATA&&imageDataPattern.test(data))return data;
+      }
+      scale*=.75;
+    }
+    throw Error('Could not compress this image. Try a smaller picture.');
+  }finally{URL.revokeObjectURL(url)}
+}
+async function uploadImage(r,key,input){
+  if(inviteOnly||mode!=='edit')return;
+  const file=input.files[0];if(!file)return;input.value='';
+  const clue=draft.categories[editIndex].clues[r],token=invalidateUpload(clue,key);
+  const stillCurrent=()=>uploadTokens.get(clue)?.[key]===token&&draft.categories.some(c=>c.clues.includes(clue));
+  const visible=()=>mode==='edit'&&draft.categories[editIndex]?.clues[r]===clue;
+  pendingUploads++;input.disabled=true;imageStatus(r,key,'Preparing image…');
+  try{
+    const data=await compressImage(file);
+    if(!stillCurrent())return;
+    clue[key]=data;if(visible())refreshImageEditor(r,key);
+    const saved=await persist();
+    if(stillCurrent()&&visible())imageStatus(r,key,saved?'Uploaded and saved.':'Uploaded, but not saved. Export a backup.',!saved);
+  }catch(e){if(stillCurrent()&&visible())imageStatus(r,key,e.message||'Image upload failed.',true)}
+  finally{pendingUploads--;input.disabled=false}
+}
 function moveCategory(step){
   const list=draft.categories, next=editIndex+step;
   if(next<0||next>=list.length)return;
@@ -38,32 +180,59 @@ function removeCategory(){if(draft.categories.length===1)return;if(confirm('Dele
 function addRow(){if(draft.points.length>=8)return alert('Maximum 8 rows.');draft.points.push(Math.min(1000000,draft.points.at(-1)+100));draft.categories.forEach(c=>c.clues.push({q:'',a:'',image:''}));persist();renderEditor()}
 function removeRow(){if(draft.points.length===1)return;if(confirm('Remove the last point row in all categories?')){draft.points.pop();draft.categories.forEach(c=>c.clues.pop());persist();renderEditor()}}
 function resetTemplate(){if(confirm('Replace your edits with the original template?')){draft=fresh();persist();renderEditor()}}
-function saveAndHome(){persist();setView('home')}
-function exportBoard(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)],{type:'application/json'}));a.href=u;a.download='jeopardy-board.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
-async function importBoard(el){try{if(el.files[0]){draft=normalize(JSON.parse(await el.files[0].text()));editIndex=0;persist();renderEditor()}}catch(e){alert('Cannot import: '+e.message)}finally{el.value=''}}
+async function saveAndHome(){if(pendingUploads)return alert('Wait for your image upload to finish.');if(await persist())setView('home');else alert('Your changes could not be saved. Export JSON to keep a backup.')}
+function exportBoard(){if(pendingUploads)return alert('Wait for your image upload to finish.');let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)],{type:'application/json'}));a.href=u;a.download='jeopardy-board.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+async function importBoard(el){try{if(pendingUploads)throw Error('Wait for your image upload to finish.');if(el.files[0]){draft=normalize(JSON.parse(await el.files[0].text()));editIndex=0;persist();renderEditor()}}catch(e){alert('Cannot import: '+e.message)}finally{el.value=''}}
 function cleanup(){renderVideo(null);joinAttempt++;if(peer){try{peer.destroy()}catch{}}peer=null;hostConn=null;conns.clear();room='';myId='';state=null;online=false;gameBoard=null}
-function goHome(){if((mode==='host'||mode==='player')&&!confirm(mode==='host'?'Leave this game? Your room will close.':'Leave this game?'))return;cleanup();$('joinBtn').disabled=false;$('joinStatus').textContent='';if(!inviteOnly)history.replaceState(null,'',location.href.split('#')[0]);setView('home')}
+function goHome(){if(mode==='edit')return saveAndHome();if((mode==='host'||mode==='player')&&!confirm(mode==='host'?'Leave this game? Your room will close.':'Leave this game?'))return;cleanup();$('joinBtn').disabled=false;$('joinStatus').textContent='';if(!inviteOnly)history.replaceState(null,'',location.href.split('#')[0]);setView('home')}
 function randomCode(){let a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=new Uint8Array(6);crypto.getRandomValues(b);return Array.from(b,n=>a[n%a.length]).join('')}
 const peerId=c=>'rift-jeopardy-v1-'+c.toUpperCase();
 function initialState(){return {title:gameBoard.title,points:gameBoard.points,categories:gameBoard.categories.map(c=>c.name),used:[],players:[],active:null}}
-function startHost(net){if(inviteOnly)return;cleanup();online=net;gameBoard=normalize(draft);state=initialState();setView('host');show('hostBar');show('playerBar',false);show('copyBtn',net);$('roomLabel').textContent=net?'Room code':'Game mode';$('roomCode').textContent=net?'······':'OFFLINE';$('roomStatus').textContent=net?'Connecting…':'Add local teams and select a clue.';$('roomHelp').textContent=net?'Keep this tab open. Friends can join with the invite link or room code.':'Add teams and use manual team buttons to score. You can screen share the board.';renderGame();if(!net)return;if(!window.Peer){$('roomStatus').textContent='Online library unavailable. Check your internet or play offline.';return}createPeer(0)}
+async function startHost(net){if(inviteOnly)return;await boardReady;cleanup();online=net;gameBoard=normalize(draft);state=initialState();setView('host');show('hostBar');show('playerBar',false);show('copyBtn',net);$('roomLabel').textContent=net?'Room code':'Game mode';$('roomCode').textContent=net?'······':'OFFLINE';$('roomStatus').textContent=net?'Connecting…':'Add local teams and select a clue.';$('roomHelp').textContent=net?'Keep this tab open. Friends can join with the invite link or room code.':'Add teams and use manual team buttons to score. You can screen share the board.';renderGame();if(!net)return;if(!window.Peer){$('roomStatus').textContent='Online library unavailable. Check your internet or play offline.';return}createPeer(0)}
 function createPeer(retries){room=randomCode();const p=new Peer(peerId(room));peer=p;p.on('open',()=>{if(peer!==p)return;$('roomCode').textContent=room;$('roomStatus').textContent='Room open — waiting for players.'});p.on('connection',c=>{if(peer===p)attach(c);else c.close()});p.on('error',e=>{if(peer!==p)return;if(e.type==='unavailable-id'&&retries<4){p.destroy();createPeer(retries+1);return}$('roomStatus').textContent='Online connection issue: '+(e.type||e.message)});p.on('disconnected',()=>{if(peer===p&&!p.destroyed){$('roomStatus').textContent='Signaling disconnected; reconnecting…';try{p.reconnect()}catch{}}})}
 function attach(c){let registered=false;c.on('data',msg=>{if(!msg||typeof msg!=='object')return;if(!registered&&msg.type==='hello'){if(state.players.filter(x=>x.connected&&!x.local).length>=10){c.send({type:'reject',reason:'Room is full.'});setTimeout(()=>c.close(),300);return}let name=String(msg.name||'').trim().slice(0,32);if(!name){c.close();return}let id=c.peer;conns.set(id,c);state.players.push({id,name,score:0,connected:true,local:false});registered=true;publish();return}if(registered&&msg.type==='buzz'&&msg.clueId===state.active?.id)acceptBuzz(c.peer)});const drop=()=>{if(!registered||conns.get(c.peer)!==c)return;conns.delete(c.peer);let p=state?.players.find(x=>x.id===c.peer);if(p)p.connected=false;if(state?.active?.buzzer===c.peer&&!state.active.revealed){state.active.buzzer=null;state.active.open=true}publish()};c.on('close',drop);c.on('error',drop)}
-function snapshot(){let a=state.active;return {...state,active:a?{...a,answer:a.revealed?a.answer:undefined,video:a.revealed?a.video:undefined}:null}}
-function publish(){if(mode!=='host'||!state)return;renderGame();let msg={type:'state',state:snapshot()};for(let c of conns.values())if(c.open)try{c.send(msg)}catch{}}
+function snapshot(){let a=state.active;return {...state,active:a?{...a,answer:a.revealed?a.answer:undefined,video:a.revealed?a.video:undefined,answerImage:a.revealed?a.answerImage:undefined}:null}}
+let packetSerial=0;
+function publish(){
+  if(mode!=='host'||!state)return;
+  renderGame();const msg={type:'state',state:snapshot()},wire=JSON.stringify(msg);
+  // Keep WebRTC messages small even when a clue contains embedded pictures.
+  const packets=wire.length<=12000?[msg]:Array.from({length:Math.ceil(wire.length/12000)},(_,i)=>({type:'state-part',id:packetSerial+1,index:i,total:Math.ceil(wire.length/12000),data:wire.slice(i*12000,(i+1)*12000)}));
+  packetSerial++;
+  for(const c of conns.values())if(c.open)try{for(const packet of packets)c.send(packet)}catch{}
+}
+function stateAssembler(){
+  let current=null;
+  return msg=>{
+    if(msg?.type!=='state-part'){current=null;return msg}
+    if(!Number.isSafeInteger(msg.id)||!Number.isInteger(msg.index)||!Number.isInteger(msg.total)||msg.total<1||msg.total>100||msg.index<0||msg.index>=msg.total||typeof msg.data!=='string'||msg.data.length>12000){current=null;return null}
+    if(!current||current.id!==msg.id){current={id:msg.id,parts:new Array(msg.total),count:0}}
+    if(current.parts.length!==msg.total){current=null;return null}
+    if(current.parts[msg.index]===undefined)current.count++;
+    current.parts[msg.index]=msg.data;
+    if(current.count!==msg.total)return null;
+    const complete=current.parts.join('');current=null;
+    try{return JSON.parse(complete)}catch{return null}
+  };
+}
 async function copyInvite(){if(!peer||!peer.open||!room)return alert('The room is not ready yet.');if(location.protocol==='file:')return alert('You are opening a local file. Publish the site first, then share its URL and this room code: '+room);let url=new URL(location.href);url.searchParams.set('player','1');url.hash='join='+room;let u=url.href;try{await navigator.clipboard.writeText(u);$('roomStatus').textContent='Invite link copied!'}catch{prompt('Copy your invite link:',u)}}
-function joinRoom(){let name=$('joinName').value.trim(),code=$('joinCode').value.trim().toUpperCase();if(!name||!/^[A-Z0-9]{6}$/.test(code)){ $('joinStatus').textContent='Enter a name and a valid 6-character code.';return}if(!window.Peer){$('joinStatus').textContent='Online library unavailable. Check your internet.';return}cleanup();let attempt=joinAttempt;room=code;$('joinBtn').disabled=true;$('joinStatus').textContent='Connecting to the host…';let p=new Peer();peer=p;let connected=false;const fail=m=>{if(attempt!==joinAttempt)return;cleanup();setView('home');$('joinBtn').disabled=false;$('joinStatus').textContent=m};let timer=setTimeout(()=>{if(!connected)fail('Could not connect. Check the code, keep the host tab open, and try again.')},18000);p.on('open',id=>{if(attempt!==joinAttempt)return;myId=id;let c=p.connect(peerId(code),{reliable:true,serialization:'json'});hostConn=c;c.on('open',()=>c.send({type:'hello',name}));c.on('data',m=>{if(attempt!==joinAttempt)return;if(m?.type==='reject'){clearTimeout(timer);fail(m.reason);return}if(m?.type==='state'){connected=true;clearTimeout(timer);state=m.state;if(mode!=='player'){setView('player');show('hostBar',false);show('playerBar');$('playerStatus').textContent='Connected as '+name;$('joinBtn').disabled=false}renderGame()}});c.on('close',()=>{clearTimeout(timer);fail('Host disconnected. You can rejoin when a room is available.')});c.on('error',()=>{clearTimeout(timer);fail('Connection failed. Try another network or offline play.')})});p.on('error',e=>{clearTimeout(timer);fail('Could not join: '+(e.type==='peer-unavailable'?'room not found. Check the code.':e.type||e.message))})}
+function joinRoom(){let name=$('joinName').value.trim(),code=$('joinCode').value.trim().toUpperCase();if(!name||!/^[A-Z0-9]{6}$/.test(code)){ $('joinStatus').textContent='Enter a name and a valid 6-character code.';return}if(!window.Peer){$('joinStatus').textContent='Online library unavailable. Check your internet.';return}cleanup();let attempt=joinAttempt;room=code;$('joinBtn').disabled=true;$('joinStatus').textContent='Connecting to the host…';let p=new Peer();peer=p;let connected=false;const fail=m=>{if(attempt!==joinAttempt)return;cleanup();setView('home');$('joinBtn').disabled=false;$('joinStatus').textContent=m};let timer=setTimeout(()=>{if(!connected)fail('Could not connect. Check the code, keep the host tab open, and try again.')},18000);p.on('open',id=>{if(attempt!==joinAttempt)return;myId=id;let c=p.connect(peerId(code),{reliable:true,serialization:'json'});hostConn=c;const assemble=stateAssembler();c.on('open',()=>c.send({type:'hello',name}));c.on('data',m=>{if(attempt!==joinAttempt)return;m=assemble(m);if(!m)return;if(m?.type==='reject'){clearTimeout(timer);fail(m.reason);return}if(m?.type==='state'){connected=true;clearTimeout(timer);state=m.state;if(mode!=='player'){setView('player');show('hostBar',false);show('playerBar');$('playerStatus').textContent='Connected as '+name;$('joinBtn').disabled=false}renderGame()}});c.on('close',()=>{clearTimeout(timer);fail('Host disconnected. You can rejoin when a room is available.')});c.on('error',()=>{clearTimeout(timer);fail('Connection failed. Try another network or offline play.')})});p.on('error',e=>{clearTimeout(timer);fail('Could not join: '+(e.type==='peer-unavailable'?'room not found. Check the code.':e.type||e.message))})}
 function addLocal(){if(mode!=='host')return;let name=prompt('Team name');if(!name?.trim())return;state.players.push({id:'local-'+(++serial),name:name.trim().slice(0,32),score:0,connected:true,local:true});publish()}
 function adjust(id,delta){if(mode!=='host')return;let p=state.players.find(x=>x.id===id);if(p){p.score+=delta;publish()}}
 function adjustPrompt(id){if(mode!=='host')return;let n=prompt('Score adjustment (positive or negative points)','100');if(n===null)return;let v=Number(n);if(Number.isSafeInteger(v)&&Math.abs(v)<=1000000)adjust(id,v);else alert('Enter a whole number.');}
 function resetGame(){if(mode!=='host')return;if(!confirm('Reset all clues and scores? Connected players will stay in the room.'))return;state.used=[];state.active=null;state.players.forEach(p=>p.score=0);publish()}
-function selectClue(c,r){if(mode!=='host'||state.active||state.used.includes(c+'-'+r))return;let x=gameBoard.categories[c].clues[r];state.active={id:++serial,c,r,category:state.categories[c],points:state.points[r],question:x.q||'[No question entered]',video:x.video.trim()||(youtube(x.a)?x.a:''),answer:youtube(x.a)?'':x.a||(youtube(x.video)?'':'[No answer entered]'),image:x.image,open:false,buzzer:null,tried:[],revealed:false,result:''};publish()}
+function selectClue(c,r){if(mode!=='host'||state.active||state.used.includes(c+'-'+r))return;let x=gameBoard.categories[c].clues[r];state.active={id:++serial,c,r,category:state.categories[c],points:state.points[r],question:x.q||(x.image?'':'[No question entered]'),video:x.video.trim()||(youtube(x.a)?x.a:''),answer:youtube(x.a)?'':x.a||(youtube(x.video)||x.answerImage?'':'[No answer entered]'),image:x.image,answerImage:x.answerImage,open:false,buzzer:null,tried:[],revealed:false,result:''};publish()}
 function openBuzz(){if(mode!=='host')return;let a=state.active;if(!a||a.revealed||a.buzzer)return;a.open=true;a.result='';publish()}
 function acceptBuzz(id){let a=state.active,p=state.players.find(x=>x.id===id);if(!a||!a.open||a.buzzer||a.revealed||!p?.connected||a.tried.includes(id))return;a.buzzer=id;a.open=false;publish()}
 function manualSelect(id){if(mode!=='host')return;let a=state.active,p=state.players.find(x=>x.id===id);if(!a||a.revealed||a.buzzer||!p?.connected||a.tried.includes(id))return;a.buzzer=id;a.open=false;publish()}
 function sendBuzz(){let a=state?.active;if(mode==='player'&&hostConn?.open&&a?.open&&!a.tried.includes(myId)){ $('buzzBtn').disabled=true;hostConn.send({type:'buzz',clueId:a.id})}}
 function judge(correct){if(mode!=='host')return;let a=state.active;if(!a||!a.buzzer||a.revealed)return;let p=state.players.find(x=>x.id===a.buzzer);if(!p)return;p.score+=correct?a.points:-a.points;a.result=p.name+(correct?' gets +':' loses ')+a.points+' points.';a.tried.push(p.id);a.buzzer=null;a.open=!correct;if(correct)a.revealed=true;publish()}
-function peekAnswer(){if(mode==='host'&&state.active)alert('Host answer: '+[state.active.answer,state.active.video].filter(Boolean).join('\n'))}
+function peekAnswer(){
+  if(mode!=='host'||!state.active)return;
+  const a=state.active;peekedClue=a.id;renderGame();
+  const lines=[a.answer,a.video,a.answerImage?'Answer picture is displayed privately on your screen.':''].filter(Boolean);
+  if(lines.length)alert('Host answer: '+lines.join('\n'));
+}
 function revealAnswer(){if(mode!=='host')return;let a=state.active;if(!a)return;a.revealed=true;a.open=false;a.buzzer=null;publish()}
 function finishClue(){if(mode!=='host'||!state.active)return;let a=state.active;state.used.push(a.c+'-'+a.r);state.active=null;publish()}
 function youtube(raw){
@@ -103,7 +272,16 @@ function renderVideo(raw){
   link.target='_blank';link.rel='noopener noreferrer';link.textContent='Watch on YouTube ↗';
   box.replaceChildren(frame,link);
 }
-function safeImage(u){try{let x=new URL(u);return x.protocol==='https:'?x.href:''}catch{return ''}}
-function renderGame(){if(!state)return;let host=mode==='host',a=state.active,total=state.categories.length*state.points.length;$('gameTitle').textContent=state.title;$('progress').textContent=state.used.length+' / '+total+' clues played';let b=$('board');b.style.setProperty('--cols',state.categories.length);b.innerHTML=state.categories.map(n=>`<div class="category">${esc(n)}</div>`).join('')+state.points.map((p,r)=>state.categories.map((_,c)=>{let used=state.used.includes(c+'-'+r);return `<button class="tile ${used?'used':''}" ${!host||used||a?'disabled':''} onclick="selectClue(${c},${r})" aria-label="${esc(state.categories[c])} ${p}">${used?'—':p}</button>`}).join('')).join('');$('scores').innerHTML=state.players.map(p=>`<div class="score ${a?.buzzer===p.id?'active':''} ${!p.connected?'off':''}"><span>${esc(p.name)}${p.id===myId?' (you)':''}${!p.connected?' · left':''}</span><strong>${p.score}</strong>${host?`<div class="score-actions"><button class="bad score-step" data-player="${esc(p.id)}" onclick="adjust(this.dataset.player,-100)" aria-label="Subtract 100 points" title="−100 points">−</button><button class="good score-step" data-player="${esc(p.id)}" onclick="adjust(this.dataset.player,100)" aria-label="Add 100 points" title="+100 points">+</button><button class="ghost custom-score" data-player="${esc(p.id)}" onclick="adjustPrompt(this.dataset.player)" title="Enter a custom score adjustment">Custom</button></div>`:''}</div>`).join('');show('winner',state.used.length===total);if(state.used.length===total){let best=Math.max(...state.players.map(p=>p.score));$('winner').textContent=state.players.length?'🏆 Winner: '+state.players.filter(p=>p.score===best).map(p=>p.name).join(' & ')+' · '+best+' points':'Board complete!'}show('overlay',!!a);renderVideo(a?.revealed?a.video:null);if(!a)return;$('clueMeta').textContent=a.category+' · '+a.points+' points';$('question').textContent=a.question;let img=safeImage(a.image);show('clueImage',!!img);if(img&&$('clueImage').getAttribute('src')!==img)$('clueImage').src=img;else if(!img)$('clueImage').removeAttribute('src');show('answerBox',!!(a.revealed&&a.answer));$('answerBox').textContent=a.revealed?'Answer: '+a.answer:'';let p=state.players.find(x=>x.id===a.buzzer);$('buzzStatus').textContent=p?p.name+' buzzed first!':a.result?a.result+(a.open?' Buzzers reopened.':''):a.revealed?'Answer revealed.':a.open?'Buzzers are OPEN!':'Waiting for host to open buzzers…';show('closeClue',host);show('hostControls',host);show('playerControls',!host);if(host){$('openBuzzBtn').disabled=a.open||!!a.buzzer||a.revealed;$('revealBtn').disabled=a.revealed;$('correctBtn').disabled=!a.buzzer||a.revealed;$('wrongBtn').disabled=!a.buzzer||a.revealed;$('manualBuzz').innerHTML=state.players.filter(p=>p.connected).map(p=>`<button ${a.buzzer||a.revealed||a.tried.includes(p.id)?'disabled':''} onclick="manualSelect('${esc(p.id)}')">${esc(p.name)}</button>`).join('')}else{$('buzzBtn').disabled=!a.open||!!a.buzzer||a.revealed||a.tried.includes(myId);$('buzzBtn').textContent=a.tried.includes(myId)?'ALREADY TRIED':a.buzzer===myId?'YOU BUZZED!':'BUZZ IN!'}}
+function safeImage(u){
+  if(typeof u!=='string')return '';
+  if(u.length<=MAX_IMAGE_DATA&&imageDataPattern.test(u))return u;
+  try{const x=new URL(u);return x.protocol==='https:'?x.href:''}catch{return ''}
+}
+function renderPicture(id,raw){
+  const img=safeImage(raw),el=$(id);
+  show(id,!!img);
+  if(img&&el.getAttribute('src')!==img)el.src=img;else if(!img)el.removeAttribute('src');
+}
+function renderGame(){if(!state)return;let host=mode==='host',a=state.active,total=state.categories.length*state.points.length;$('gameTitle').textContent=state.title;$('progress').textContent=state.used.length+' / '+total+' clues played';let b=$('board');b.style.setProperty('--cols',state.categories.length);b.innerHTML=state.categories.map(n=>`<div class="category">${esc(n)}</div>`).join('')+state.points.map((p,r)=>state.categories.map((_,c)=>{let used=state.used.includes(c+'-'+r);return `<button class="tile ${used?'used':''}" ${!host||used||a?'disabled':''} onclick="selectClue(${c},${r})" aria-label="${esc(state.categories[c])} ${p}">${used?'—':p}</button>`}).join('')).join('');$('scores').innerHTML=state.players.map(p=>`<div class="score ${a?.buzzer===p.id?'active':''} ${!p.connected?'off':''}"><span>${esc(p.name)}${p.id===myId?' (you)':''}${!p.connected?' · left':''}</span><strong>${p.score}</strong>${host?`<div class="score-actions"><button class="bad score-step" data-player="${esc(p.id)}" onclick="adjust(this.dataset.player,-100)" aria-label="Subtract 100 points" title="−100 points">−</button><button class="good score-step" data-player="${esc(p.id)}" onclick="adjust(this.dataset.player,100)" aria-label="Add 100 points" title="+100 points">+</button><button class="ghost custom-score" data-player="${esc(p.id)}" onclick="adjustPrompt(this.dataset.player)" title="Enter a custom score adjustment">Custom</button></div>`:''}</div>`).join('');show('winner',state.used.length===total);if(state.used.length===total){let best=Math.max(...state.players.map(p=>p.score));$('winner').textContent=state.players.length?'🏆 Winner: '+state.players.filter(p=>p.score===best).map(p=>p.name).join(' & ')+' · '+best+' points':'Board complete!'}show('overlay',!!a);renderVideo(a?.revealed?a.video:null);if(!a){renderPicture('clueImage','');renderPicture('answerImage','');renderPicture('peekImage','');return}$('clueMeta').textContent=a.category+' · '+a.points+' points';$('question').textContent=a.question;renderPicture('clueImage',a.image);renderPicture('answerImage',a.revealed?a.answerImage:'');renderPicture('peekImage',host&&!a.revealed&&peekedClue===a.id?a.answerImage:'');show('answerBox',!!(a.revealed&&a.answer));$('answerBox').textContent=a.revealed?'Answer: '+a.answer:'';let p=state.players.find(x=>x.id===a.buzzer);$('buzzStatus').textContent=p?p.name+' buzzed first!':a.result?a.result+(a.open?' Buzzers reopened.':''):a.revealed?'Answer revealed.':a.open?'Buzzers are OPEN!':'Waiting for host to open buzzers…';show('closeClue',host);show('hostControls',host);show('playerControls',!host);if(host){$('openBuzzBtn').disabled=a.open||!!a.buzzer||a.revealed;$('revealBtn').disabled=a.revealed;$('correctBtn').disabled=!a.buzzer||a.revealed;$('wrongBtn').disabled=!a.buzzer||a.revealed;$('manualBuzz').innerHTML=state.players.filter(p=>p.connected).map(p=>`<button ${a.buzzer||a.revealed||a.tried.includes(p.id)?'disabled':''} onclick="manualSelect('${esc(p.id)}')">${esc(p.name)}</button>`).join('')}else{$('buzzBtn').disabled=!a.open||!!a.buzzer||a.revealed||a.tried.includes(myId);$('buzzBtn').textContent=a.tried.includes(myId)?'ALREADY TRIED':a.buzzer===myId?'YOU BUZZED!':'BUZZ IN!'}}
 let hash=new URLSearchParams(location.hash.slice(1));if(inviteOnly){$('landingIntro').textContent='You have been invited to play. Enter your name to join the room.';$('homeBtn').textContent='Leave room';$('net').textContent='Player invite';$('hostCard').remove();}if(hash.has('join')){$('joinCode').value=hash.get('join').slice(0,8).toUpperCase();$('joinName').focus()}
 </script></body></html>
